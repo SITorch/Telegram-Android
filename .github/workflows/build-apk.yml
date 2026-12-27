@@ -37,7 +37,7 @@ jobs:
           path: |
             TMessagesProj/.cxx
             ~/.cache/ccache
-          key: cxx-arm64-${{ hashFiles('TMessagesProj/jni/**', 'TMessagesProj/build.gradle', 'TMessagesProj_AppStandalone/build.gradle') }}
+          key: cxx-arm64-${{ hashFiles('TMessagesProj/jni/CMakeLists.txt', 'TMessagesProj/build.gradle', 'TMessagesProj_AppStandalone/build.gradle') }}
           restore-keys: |
             cxx-arm64-
 
