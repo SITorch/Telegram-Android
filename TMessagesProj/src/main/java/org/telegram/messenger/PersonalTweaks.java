@@ -13,6 +13,12 @@ public class PersonalTweaks {
     private static final String KEY_LEAN_IMAGE_CACHE = "lean_image_cache";
     private static final String KEY_FAST_DOWNLOAD_BOOST = "fast_download_boost";
 
+    private static final String KEY_HIDE_PHONE_NUMBER = "hide_phone_number";
+    private static final String KEY_CONFIRM_BEFORE_CALL = "confirm_before_call";
+    private static final String KEY_DISABLE_DOUBLE_TAP_REACTION = "disable_double_tap_reaction";
+    private static final String KEY_SHOW_TIME_WITH_SECONDS = "show_time_with_seconds";
+    private static final String KEY_HIDE_STORIES = "hide_stories";
+
     private static SharedPreferences prefs;
 
     private static boolean loaded;
@@ -23,6 +29,12 @@ public class PersonalTweaks {
     public static boolean reduceBlurOverhead;
     public static boolean leanImageCache;
     public static boolean fastDownloadBoost;
+
+    public static boolean hidePhoneNumber;
+    public static boolean confirmBeforeCall;
+    public static boolean disableDoubleTapReaction;
+    public static boolean showTimeWithSeconds;
+    public static boolean hideStories;
 
     private static void ensureLoaded() {
         if (loaded) {
@@ -51,7 +63,19 @@ public class PersonalTweaks {
             reduceBlurOverhead = prefs.getBoolean(KEY_REDUCE_BLUR_OVERHEAD, lowRamDefault);
             leanImageCache = prefs.getBoolean(KEY_LEAN_IMAGE_CACHE, lowRamDefault);
             fastDownloadBoost = prefs.getBoolean(KEY_FAST_DOWNLOAD_BOOST, true);
+
+            hidePhoneNumber = prefs.getBoolean(KEY_HIDE_PHONE_NUMBER, false);
+            confirmBeforeCall = prefs.getBoolean(KEY_CONFIRM_BEFORE_CALL, false);
+            disableDoubleTapReaction = prefs.getBoolean(KEY_DISABLE_DOUBLE_TAP_REACTION, false);
+            showTimeWithSeconds = prefs.getBoolean(KEY_SHOW_TIME_WITH_SECONDS, false);
+            hideStories = prefs.getBoolean(KEY_HIDE_STORIES, false);
             loaded = true;
+        }
+    }
+
+    private static void putBool(String key, boolean value) {
+        if (prefs != null) {
+            prefs.edit().putBoolean(key, value).apply();
         }
     }
 
@@ -73,9 +97,7 @@ public class PersonalTweaks {
     public static void setForceLowRamClass(boolean value) {
         ensureLoaded();
         forceLowRamClass = value;
-        if (prefs != null) {
-            prefs.edit().putBoolean(KEY_FORCE_LOW_RAM_CLASS, value).apply();
-        }
+        putBool(KEY_FORCE_LOW_RAM_CLASS, value);
         SharedConfig.devicePerformanceClass = -1;
     }
 
@@ -87,9 +109,7 @@ public class PersonalTweaks {
     public static void setReduceBlurOverhead(boolean value) {
         ensureLoaded();
         reduceBlurOverhead = value;
-        if (prefs != null) {
-            prefs.edit().putBoolean(KEY_REDUCE_BLUR_OVERHEAD, value).apply();
-        }
+        putBool(KEY_REDUCE_BLUR_OVERHEAD, value);
     }
 
     public static boolean isLeanImageCache() {
@@ -100,9 +120,7 @@ public class PersonalTweaks {
     public static void setLeanImageCache(boolean value) {
         ensureLoaded();
         leanImageCache = value;
-        if (prefs != null) {
-            prefs.edit().putBoolean(KEY_LEAN_IMAGE_CACHE, value).apply();
-        }
+        putBool(KEY_LEAN_IMAGE_CACHE, value);
     }
 
     public static boolean isFastDownloadBoost() {
@@ -113,15 +131,93 @@ public class PersonalTweaks {
     public static void setFastDownloadBoost(boolean value) {
         ensureLoaded();
         fastDownloadBoost = value;
-        if (prefs != null) {
-            prefs.edit().putBoolean(KEY_FAST_DOWNLOAD_BOOST, value).apply();
-        }
+        putBool(KEY_FAST_DOWNLOAD_BOOST, value);
     }
 
-    /**
-     * One-tap preset tuned for budget/low-RAM chipsets (e.g., UMS9230E / 3-4 GB RAM).
-     * Disables heavy GPU glass/blur effects and background autoplay loops, then trims RAM cache.
-     */
+    public static boolean isHidePhoneNumber() {
+        ensureLoaded();
+        return hidePhoneNumber;
+    }
+
+    public static void setHidePhoneNumber(boolean value) {
+        ensureLoaded();
+        hidePhoneNumber = value;
+        putBool(KEY_HIDE_PHONE_NUMBER, value);
+    }
+
+    public static boolean isConfirmBeforeCall() {
+        ensureLoaded();
+        return confirmBeforeCall;
+    }
+
+    public static void setConfirmBeforeCall(boolean value) {
+        ensureLoaded();
+        confirmBeforeCall = value;
+        putBool(KEY_CONFIRM_BEFORE_CALL, value);
+    }
+
+    public static boolean isDisableDoubleTapReaction() {
+        ensureLoaded();
+        return disableDoubleTapReaction;
+    }
+
+    public static void setDisableDoubleTapReaction(boolean value) {
+        ensureLoaded();
+        disableDoubleTapReaction = value;
+        putBool(KEY_DISABLE_DOUBLE_TAP_REACTION, value);
+    }
+
+    public static boolean isShowTimeWithSeconds() {
+        ensureLoaded();
+        return showTimeWithSeconds;
+    }
+
+    public static void setShowTimeWithSeconds(boolean value) {
+        ensureLoaded();
+        showTimeWithSeconds = value;
+        putBool(KEY_SHOW_TIME_WITH_SECONDS, value);
+    }
+
+    public static boolean isHideStories() {
+        ensureLoaded();
+        return hideStories;
+    }
+
+    public static void setHideStories(boolean value) {
+        ensureLoaded();
+        hideStories = value;
+        putBool(KEY_HIDE_STORIES, value);
+    }
+
+    public static int getActiveTweaksCount() {
+        ensureLoaded();
+        int count = 0;
+        if (forceLowRamClass) count++;
+        if (reduceBlurOverhead) count++;
+        if (leanImageCache) count++;
+        if (fastDownloadBoost) count++;
+        if (hidePhoneNumber) count++;
+        if (confirmBeforeCall) count++;
+        if (disableDoubleTapReaction) count++;
+        if (showTimeWithSeconds) count++;
+        if (hideStories) count++;
+        return count;
+    }
+
+    public static void resetAllToDefaults() {
+        ensureLoaded();
+        boolean lowRamDefault = isLowRamHardware || (memoryClassMb > 0 && memoryClassMb <= 128);
+        setForceLowRamClass(lowRamDefault);
+        setReduceBlurOverhead(lowRamDefault);
+        setLeanImageCache(lowRamDefault);
+        setFastDownloadBoost(true);
+        setHidePhoneNumber(false);
+        setConfirmBeforeCall(false);
+        setDisableDoubleTapReaction(false);
+        setShowTimeWithSeconds(false);
+        setHideStories(false);
+    }
+
     public static void applyUltraSmoothPreset() {
         setForceLowRamClass(true);
         setReduceBlurOverhead(true);
