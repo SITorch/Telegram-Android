@@ -10,6 +10,7 @@ import androidx.core.math.MathUtils;
 import org.telegram.messenger.LiteMode;
 import org.telegram.messenger.MessagesController;
 import org.telegram.messenger.MessagesStorage;
+import org.telegram.messenger.PersonalTweaks;
 import org.telegram.messenger.SharedConfig;
 import org.telegram.messenger.UserConfig;
 import org.telegram.messenger.Utilities;
@@ -21,32 +22,34 @@ public class BlurredBackgroundProviderImpl {
     public static BlurredBackgroundProvider mainTabs(Theme.ResourcesProvider resourcesProvider) {
         return new BlurredBackgroundProviderBuilder(resourcesProvider)
             .setBackgroundColor((r, isDark) -> {
-                final float alpha = LiteMode.isEnabled(LiteMode.FLAG_LIQUID_GLASS) ? 0.85f : 0.76f;
+                final float baseAlpha = LiteMode.isEnabled(LiteMode.FLAG_LIQUID_GLASS) ? 0.85f : 0.76f;
+                final float alpha = PersonalTweaks.getGlassAlpha(baseAlpha);
                 final int colorBg = Theme.getColor(Theme.key_windowBackgroundWhite, r);
                 final int colorTarget = Theme.getColor(Theme.key_glass_targetMainTabs, r);
                 return solveSrcColor(colorBg, colorTarget, alpha);
             })
-            .setStrokeColorTop(0x11000000, 0x06FFFFFF)
-            .setStrokeColorBottom(0x20000000, 0x11FFFFFF)
-            .setShadowColor(0x20000000, 0x04FFFFFF)
-            .setShadowLayer(dpf2(2.667f), 0, dpf2(0.85f))
-            .setStrokeWidth(dpf2(0.4f), dpf2(0.4f))
+            .setStrokeColorTop(PersonalTweaks.getGlassStrokeTop(0x11000000, 0x06FFFFFF, false), PersonalTweaks.getGlassStrokeTop(0x11000000, 0x06FFFFFF, true))
+            .setStrokeColorBottom(PersonalTweaks.getGlassStrokeBottom(0x20000000, 0x11FFFFFF, false), PersonalTweaks.getGlassStrokeBottom(0x20000000, 0x11FFFFFF, true))
+            .setShadowColor(0x24000000, 0x14000000)
+            .setShadowLayer(dpf2(3.0f), 0, dpf2(1.0f))
+            .setStrokeWidth(dpf2(0.65f), dpf2(0.65f))
             .build();
     }
 
     public static BlurredBackgroundProvider topPanel(Theme.ResourcesProvider resourcesProvider) {
         return new BlurredBackgroundProviderBuilder(resourcesProvider)
             .setBackgroundColor((r, isDark) -> {
-                final float alpha = LiteMode.isEnabled(LiteMode.FLAG_LIQUID_GLASS) ? 0.85f : 0.76f;
+                final float baseAlpha = LiteMode.isEnabled(LiteMode.FLAG_LIQUID_GLASS) ? 0.85f : 0.76f;
+                final float alpha = PersonalTweaks.getGlassAlpha(baseAlpha);
                 final int colorBg = Theme.getColor(Theme.key_windowBackgroundWhite, r);
                 final int colorTarget = Theme.getColor(Theme.key_glass_targetMainTopPanel, r);
                 return solveSrcColor(colorBg, colorTarget, alpha);
             })
-            .setStrokeColorTop(0x11000000, 0x06FFFFFF)
-            .setStrokeColorBottom(0x20000000, 0x11FFFFFF)
-            .setShadowColor(0x20000000, 0x04FFFFFF)
-            .setShadowLayer(dpf2(2.667f), 0, dpf2(0.85f))
-            .setStrokeWidth(dpf2(0.4f), dpf2(0.4f))
+            .setStrokeColorTop(PersonalTweaks.getGlassStrokeTop(0x11000000, 0x06FFFFFF, false), PersonalTweaks.getGlassStrokeTop(0x11000000, 0x06FFFFFF, true))
+            .setStrokeColorBottom(PersonalTweaks.getGlassStrokeBottom(0x20000000, 0x11FFFFFF, false), PersonalTweaks.getGlassStrokeBottom(0x20000000, 0x11FFFFFF, true))
+            .setShadowColor(0x24000000, 0x14000000)
+            .setShadowLayer(dpf2(3.0f), 0, dpf2(1.0f))
+            .setStrokeWidth(dpf2(0.65f), dpf2(0.65f))
             .build();
     }
 
@@ -54,16 +57,17 @@ public class BlurredBackgroundProviderImpl {
     public static BlurredBackgroundProvider topPanelTabs(Theme.ResourcesProvider resourcesProvider) {
         return new BlurredBackgroundProviderBuilder(resourcesProvider)
             .setBackgroundColor((r, isDark) -> {
-                final float alpha = LiteMode.isEnabled(LiteMode.FLAG_LIQUID_GLASS) ? 0.85f : 0.76f;
+                final float baseAlpha = LiteMode.isEnabled(LiteMode.FLAG_LIQUID_GLASS) ? 0.85f : 0.76f;
+                final float alpha = PersonalTweaks.getGlassAlpha(baseAlpha);
                 final int colorBg = Theme.getColor(Theme.key_windowBackgroundWhite, r);
                 final int colorTarget = Theme.getColor(Theme.key_glass_targetMainTopPanel, r);
                 return solveSrcColor(colorBg, colorTarget, alpha);
             })
-            .setStrokeColorTop(0x11000000, 0x06FFFFFF)
-            .setStrokeColorBottom(0x20000000, 0x11FFFFFF)
-            .setShadowColor(0x20000000, 0x04FFFFFF)
-            .setShadowLayer(dpf2(1.75f), 0, dpf2(0.6f))
-            .setStrokeWidth(dpf2(0.4f), dpf2(0.4f))
+            .setStrokeColorTop(PersonalTweaks.getGlassStrokeTop(0x11000000, 0x06FFFFFF, false), PersonalTweaks.getGlassStrokeTop(0x11000000, 0x06FFFFFF, true))
+            .setStrokeColorBottom(PersonalTweaks.getGlassStrokeBottom(0x20000000, 0x11FFFFFF, false), PersonalTweaks.getGlassStrokeBottom(0x20000000, 0x11FFFFFF, true))
+            .setShadowColor(0x22000000, 0x12000000)
+            .setShadowLayer(dpf2(2.0f), 0, dpf2(0.7f))
+            .setStrokeWidth(dpf2(0.6f), dpf2(0.6f))
             .build();
     }
 

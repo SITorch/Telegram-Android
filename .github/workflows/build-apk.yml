@@ -31,6 +31,16 @@ jobs:
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
 
+      - name: Cache native C++/NDK build (.cxx & ccache)
+        uses: actions/cache@v4
+        with:
+          path: |
+            TMessagesProj/.cxx
+            ~/.cache/ccache
+          key: cxx-arm64-${{ hashFiles('TMessagesProj/jni/**', 'TMessagesProj/build.gradle', 'TMessagesProj_AppStandalone/build.gradle') }}
+          restore-keys: |
+            cxx-arm64-
+
       - name: Setup Android SDK & NDK
         uses: android-actions/setup-android@v3
         with:

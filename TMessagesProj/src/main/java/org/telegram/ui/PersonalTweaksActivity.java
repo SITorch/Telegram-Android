@@ -24,9 +24,21 @@ public class PersonalTweaksActivity extends UniversalFragment {
     private static final int ID_HIDE_PHONE = 20;
     private static final int ID_CONFIRM_CALL = 21;
     private static final int ID_DISABLE_DOUBLE_TAP = 22;
+    private static final int ID_CONFIRM_STICKER = 23;
 
     private static final int ID_SHOW_SECONDS = 30;
     private static final int ID_HIDE_STORIES = 31;
+    private static final int ID_GLASS_STYLE = 32;
+    private static final int ID_UNLOCK_LIQUID_GLASS = 33;
+    private static final int ID_HEADER_STYLE = 34;
+    private static final int ID_BUBBLE_RADIUS = 35;
+    private static final int ID_SHOW_NUMERIC_ID = 36;
+    private static final int ID_USE_SYSTEM_FONT = 37;
+    private static final int ID_DISABLE_PROXIMITY = 38;
+    private static final int ID_KEEP_SCREEN_ON = 39;
+    private static final int ID_SUGGEST_STICKERS = 41;
+    private static final int ID_SECOND_TAB_MODE = 42;
+    private static final int ID_OPEN_BROWSER = 43;
     private static final int ID_COMPACT_CHAT_LIST = 17;
     private static final int ID_FONT_SIZE = 18;
     private static final int ID_OPEN_THEME = 6;
@@ -48,6 +60,7 @@ public class PersonalTweaksActivity extends UniversalFragment {
     private static final int ID_RESET_ALL = 50;
 
     private static final int[] FONT_SIZES = {12, 14, 15, 16, 18, 20};
+    private static final int[] BUBBLE_RADII = {8, 12, 17, 22};
 
     @Override
     protected CharSequence getTitle() {
@@ -64,19 +77,45 @@ public class PersonalTweaksActivity extends UniversalFragment {
                 "  •  Disables blur, Liquid Glass, autoplay loops, and trims in-memory image caches."));
 
         items.add(UItem.asHeader("Privacy & Protection"));
-        items.add(UItem.asCheck(ID_HIDE_PHONE, "Hide Phone Number in Settings")
+        items.add(UItem.asCheck(ID_HIDE_PHONE, "Hide Phone Number (Settings & Profile)")
                 .setChecked(PersonalTweaks.isHidePhoneNumber()));
+        items.add(UItem.asCheck(ID_SHOW_NUMERIC_ID, "Show Numeric ID in Profiles")
+                .setChecked(PersonalTweaks.isShowNumericId()));
         items.add(UItem.asCheck(ID_CONFIRM_CALL, "Confirm Before Voice / Video Call")
                 .setChecked(PersonalTweaks.isConfirmBeforeCall()));
+        items.add(UItem.asCheck(ID_CONFIRM_STICKER, "Confirm Before Sending Stickers")
+                .setChecked(PersonalTweaks.isConfirmBeforeSticker()));
         items.add(UItem.asCheck(ID_DISABLE_DOUBLE_TAP, "Disable Double-Tap Quick Reaction")
                 .setChecked(PersonalTweaks.isDisableDoubleTapReaction()));
-        items.add(UItem.asShadow("Prevents accidental calls, unwanted reactions while scrolling, and hides your phone number on screenshots."));
+        items.add(UItem.asShadow("Prevents accidental calls, unwanted reactions while scrolling, shows numeric User/Chat IDs, and hides your phone number."));
+
+        items.add(UItem.asHeader("Liquid Glass & Visual Style"));
+        items.add(UItem.asButton(ID_GLASS_STYLE, R.drawable.msg_theme, "Glass Surface Style",
+                PersonalTweaks.getGlassStyleName()));
+        items.add(UItem.asCheck(ID_UNLOCK_LIQUID_GLASS, "Unlock Liquid Glass on Low-RAM (Android 13+)")
+                .setChecked(PersonalTweaks.isUnlockLiquidGlass()));
+        items.add(UItem.asButton(ID_HEADER_STYLE, R.drawable.msg_list, "Main Header Style",
+                PersonalTweaks.getHeaderTitleStyleName()));
+        items.add(UItem.asButton(ID_SECOND_TAB_MODE, R.drawable.msg_list, "Bottom Tab (Replace Contacts)",
+                PersonalTweaks.getSecondTabModeName()));
+        items.add(UItem.asButton(ID_OPEN_BROWSER, R.drawable.msg_speed_fast, "Open Built-in Browser (WebView)"));
+        items.add(UItem.asButton(ID_BUBBLE_RADIUS, R.drawable.msg_theme, "Message Bubble Corners",
+                SharedConfig.bubbleRadius + " dp"));
+        items.add(UItem.asShadow("Applies frosted/crystal translucency, specular rim borders, and deeper shadows across tabs and top panels. Reopen screens to see updated glass/header styles."));
 
         items.add(UItem.asHeader("Appearance & Chat Experience"));
         items.add(UItem.asCheck(ID_SHOW_SECONDS, "Show Exact Time With Seconds (HH:mm:ss)")
                 .setChecked(PersonalTweaks.isShowTimeWithSeconds()));
         items.add(UItem.asCheck(ID_HIDE_STORIES, "Hide Stories Bar in Chat List")
                 .setChecked(PersonalTweaks.isHideStories()));
+        items.add(UItem.asCheck(ID_USE_SYSTEM_FONT, "Use System Font (Restart)")
+                .setChecked(PersonalTweaks.isUseSystemFont()));
+        items.add(UItem.asCheck(ID_DISABLE_PROXIMITY, "Disable Proximity Sensor (No Black Screen)")
+                .setChecked(PersonalTweaks.isDisableProximitySensor()));
+        items.add(UItem.asCheck(ID_KEEP_SCREEN_ON, "Keep Screen On Inside Chats")
+                .setChecked(PersonalTweaks.isKeepScreenOnInChats()));
+        String suggestName = SharedConfig.suggestStickers == 0 ? "All" : (SharedConfig.suggestStickers == 1 ? "Installed" : "Off");
+        items.add(UItem.asButton(ID_SUGGEST_STICKERS, R.drawable.msg_list, "Sticker Suggestions", suggestName));
         items.add(UItem.asCheck(ID_COMPACT_CHAT_LIST, "Compact 2-Line Chat List")
                 .setChecked(!SharedConfig.useThreeLinesLayout));
         items.add(UItem.asButton(ID_FONT_SIZE, R.drawable.msg_list, "Message Font Size",
@@ -118,7 +157,7 @@ public class PersonalTweaksActivity extends UniversalFragment {
 
         items.add(UItem.asHeader("Maintenance"));
         items.add(UItem.asButton(ID_RESET_ALL, R.drawable.msg_delete, "Reset All Personal Tweaks"));
-        items.add(UItem.asShadow("Personal client v2.0 • Built from official open-source Telegram 13.4.6."));
+        items.add(UItem.asShadow("Personal client v3.0 • Liquid Glass, UI Polish & Official Telegram 13.4.6."));
     }
 
     @Override
@@ -147,12 +186,84 @@ public class PersonalTweaksActivity extends UniversalFragment {
                 PersonalTweaks.setHidePhoneNumber(!PersonalTweaks.isHidePhoneNumber());
                 listView.adapter.update(true);
                 break;
+            case ID_SHOW_NUMERIC_ID:
+                PersonalTweaks.setShowNumericId(!PersonalTweaks.isShowNumericId());
+                listView.adapter.update(true);
+                break;
+            case ID_GLASS_STYLE:
+                PersonalTweaks.setGlassStyle((PersonalTweaks.getGlassStyle() + 1) % 3);
+                listView.adapter.update(true);
+                BulletinFactory.of(this).createSimpleBulletin(
+                        R.raw.info,
+                        "Glass Style: " + PersonalTweaks.getGlassStyleName() + " (reopen chat list to apply)"
+                ).show();
+                break;
+            case ID_UNLOCK_LIQUID_GLASS:
+                PersonalTweaks.setUnlockLiquidGlass(!PersonalTweaks.isUnlockLiquidGlass());
+                listView.adapter.update(true);
+                break;
+            case ID_HEADER_STYLE:
+                PersonalTweaks.setHeaderTitleStyle((PersonalTweaks.getHeaderTitleStyle() + 1) % 3);
+                listView.adapter.update(true);
+                BulletinFactory.of(this).createSimpleBulletin(
+                        R.raw.info,
+                        "Header Style: " + PersonalTweaks.getHeaderTitleStyleName() + " (reopen app to apply)"
+                ).show();
+                break;
+            case ID_SECOND_TAB_MODE:
+                PersonalTweaks.setSecondTabMode((PersonalTweaks.getSecondTabMode() + 1) % 3);
+                listView.adapter.update(true);
+                BulletinFactory.of(this).createSimpleBulletin(
+                        R.raw.info,
+                        "Bottom Tab: " + PersonalTweaks.getSecondTabModeName() + " (restart app to apply)"
+                ).show();
+                break;
+            case ID_OPEN_BROWSER:
+                presentFragment(new BrowserTabFragment(false));
+                break;
+            case ID_BUBBLE_RADIUS: {
+                int next = BUBBLE_RADII[0];
+                for (int i = 0; i < BUBBLE_RADII.length; i++) {
+                    if (BUBBLE_RADII[i] == SharedConfig.bubbleRadius) {
+                        next = BUBBLE_RADII[(i + 1) % BUBBLE_RADII.length];
+                        break;
+                    }
+                }
+                SharedConfig.bubbleRadius = next;
+                SharedConfig.saveConfig();
+                listView.adapter.update(true);
+                break;
+            }
             case ID_CONFIRM_CALL:
                 PersonalTweaks.setConfirmBeforeCall(!PersonalTweaks.isConfirmBeforeCall());
                 listView.adapter.update(true);
                 break;
+            case ID_CONFIRM_STICKER:
+                PersonalTweaks.setConfirmBeforeSticker(!PersonalTweaks.isConfirmBeforeSticker());
+                listView.adapter.update(true);
+                break;
             case ID_DISABLE_DOUBLE_TAP:
                 PersonalTweaks.setDisableDoubleTapReaction(!PersonalTweaks.isDisableDoubleTapReaction());
+                listView.adapter.update(true);
+                break;
+            case ID_USE_SYSTEM_FONT:
+                PersonalTweaks.setUseSystemFont(!PersonalTweaks.isUseSystemFont());
+                listView.adapter.update(true);
+                BulletinFactory.of(this).createSimpleBulletin(
+                        R.raw.info,
+                        "Restart the app to apply the font change."
+                ).show();
+                break;
+            case ID_DISABLE_PROXIMITY:
+                PersonalTweaks.setDisableProximitySensor(!PersonalTweaks.isDisableProximitySensor());
+                listView.adapter.update(true);
+                break;
+            case ID_KEEP_SCREEN_ON:
+                PersonalTweaks.setKeepScreenOnInChats(!PersonalTweaks.isKeepScreenOnInChats());
+                listView.adapter.update(true);
+                break;
+            case ID_SUGGEST_STICKERS:
+                SharedConfig.setSuggestStickers((SharedConfig.suggestStickers + 1) % 3);
                 listView.adapter.update(true);
                 break;
             case ID_SHOW_SECONDS:

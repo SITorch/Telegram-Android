@@ -7419,6 +7419,15 @@ public class ChatActivity extends BaseFragment implements
         contentPreviewViewerDelegate = new ContentPreviewViewer.ContentPreviewViewerDelegate() {
             @Override
             public void sendSticker(TLRPC.Document sticker, String query, Object parent, boolean notify, int scheduleDate, int scheduleRepeatPeriod) {
+                if (PersonalTweaks.isConfirmBeforeSticker() && getParentActivity() != null) {
+                    new AlertDialog.Builder(getParentActivity())
+                            .setTitle("Send Sticker")
+                            .setMessage("Send this sticker?")
+                            .setPositiveButton(LocaleController.getString(R.string.Send), (d, w) -> chatActivityEnterView.onStickerSelected(sticker, query, parent, null, true, notify, scheduleDate, scheduleRepeatPeriod))
+                            .setNegativeButton(LocaleController.getString(R.string.Cancel), null)
+                            .show();
+                    return;
+                }
                 chatActivityEnterView.onStickerSelected(sticker, query, parent, null, true, notify, scheduleDate, scheduleRepeatPeriod);
             }
 
@@ -31346,6 +31355,9 @@ public class ChatActivity extends BaseFragment implements
     @Override
     public void onResume() {
         super.onResume();
+        if (PersonalTweaks.isKeepScreenOnInChats() && getParentActivity() != null && getParentActivity().getWindow() != null) {
+            getParentActivity().getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        }
         checkShowBlur(false);
         activityResumeTime = System.currentTimeMillis();
         if (wasPaused && currentUser != null && currentUser.bot && chatMode == MODE_DEFAULT) {
@@ -31574,6 +31586,9 @@ public class ChatActivity extends BaseFragment implements
 
     @Override
     public void onPause() {
+        if (PersonalTweaks.isKeepScreenOnInChats() && getParentActivity() != null && getParentActivity().getWindow() != null) {
+            getParentActivity().getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        }
         if (channelMembershipMenu != null) channelMembershipMenu.dismissImmediately();
         org.telegram.messenger.FeedReports.pendingLink.left(); // a link cancelled here sends nothing later
         super.onPause();

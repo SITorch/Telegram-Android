@@ -50,6 +50,7 @@ import org.telegram.messenger.MessageObject;
 import org.telegram.messenger.MessagesController;
 import org.telegram.messenger.MessagesStorage;
 import org.telegram.messenger.NotificationCenter;
+import org.telegram.messenger.PersonalTweaks;
 import org.telegram.messenger.R;
 import org.telegram.messenger.SharedConfig;
 import org.telegram.messenger.UserConfig;
@@ -167,7 +168,8 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         iBlur3SourceColor = new GlassSourceColor();
 
         // the pages are made by these two, and checkOptionalTabs() keeps them, the tabs and the pages together
-        newsTabShown = getMessagesController().newsFeedAllowed();
+        newsTabShown = PersonalTweaks.getSecondTabMode() == PersonalTweaks.TAB_MODE_NEWS
+                || (PersonalTweaks.getSecondTabMode() == PersonalTweaks.TAB_MODE_CONTACTS && getMessagesController().newsFeedAllowed());
         callsTabShown = getMessagesController().callsTabShown();
 
         Bulletin.Delegate delegate = new Bulletin.Delegate() {
@@ -885,6 +887,9 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
     @Override
     protected BaseFragment createBaseFragmentAt(int position) {
         if (position == positionNewsOrContacts()) {
+            if (PersonalTweaks.getSecondTabMode() == PersonalTweaks.TAB_MODE_BROWSER) {
+                return new BrowserTabFragment(true);
+            }
             if (newsTabShown) {
                 return new NewsActivity();
             }
@@ -1097,7 +1102,8 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
 
     /** News or Contacts, Calls or Settings: the tabs and their pages follow the news_feed app config and the user's Calls tab setting. */
     private void checkOptionalTabs() {
-        final boolean news = getMessagesController().newsFeedAllowed();
+        final boolean news = PersonalTweaks.getSecondTabMode() == PersonalTweaks.TAB_MODE_NEWS
+                || (PersonalTweaks.getSecondTabMode() == PersonalTweaks.TAB_MODE_CONTACTS && getMessagesController().newsFeedAllowed());
         final boolean calls = getMessagesController().callsTabShown();
         final boolean newsChanged = news != newsTabShown, callsChanged = calls != callsTabShown;
         if (!newsChanged && !callsChanged) {

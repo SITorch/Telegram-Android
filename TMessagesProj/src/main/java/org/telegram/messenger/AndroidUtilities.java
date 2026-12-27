@@ -2519,6 +2519,12 @@ public class AndroidUtilities {
     }
 
     public static Typeface getTypeface(String assetPath) {
+        if (PersonalTweaks.isUseSystemFont() && assetPath != null && (assetPath.contains("rmedium") || assetPath.contains("rbold") || assetPath.contains("rextrabold") || assetPath.contains("ritalic"))) {
+            boolean bold = assetPath.contains("medium") || assetPath.contains("rbold") || assetPath.contains("rextrabold");
+            boolean italic = assetPath.contains("italic");
+            int style = (bold && italic) ? Typeface.BOLD_ITALIC : (bold ? Typeface.BOLD : (italic ? Typeface.ITALIC : Typeface.NORMAL));
+            return Typeface.create(Typeface.DEFAULT, style);
+        }
         synchronized (typefaceCache) {
             if (!typefaceCache.containsKey(assetPath)) {
                 try {
