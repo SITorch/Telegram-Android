@@ -73,11 +73,13 @@ jobs:
           RELEASE_STORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD || 'personalpass123' }}
           RELEASE_KEY_ALIAS: ${{ secrets.KEY_ALIAS || 'personalkey' }}
           RELEASE_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD || 'personalpass123' }}
+          TARGET_APP_PACKAGE: ${{ vars.APP_PACKAGE || 'org.telegram.custom.personal' }}
         run: |
+          sed -i "s/\"org.telegram.messenger.web\"/\"${TARGET_APP_PACKAGE}.web\"/g" TMessagesProj_AppStandalone/google-services.json
           chmod +x gradlew
           ./gradlew :TMessagesProj_AppStandalone:assembleAfatStandalone \
             -PARM64_ONLY=true \
-            -PAPP_PACKAGE="${{ vars.APP_PACKAGE || 'org.telegram.custom.personal' }}" \
+            -PAPP_PACKAGE="$TARGET_APP_PACKAGE" \
             -PRELEASE_STORE_PASSWORD="$RELEASE_STORE_PASSWORD" \
             -PRELEASE_KEY_ALIAS="$RELEASE_KEY_ALIAS" \
             -PRELEASE_KEY_PASSWORD="$RELEASE_KEY_PASSWORD" \
