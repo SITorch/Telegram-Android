@@ -8783,7 +8783,27 @@ public class Theme {
                 return animatingColors.valueAt(index);
             }
         }
-        return getColorFromTable(currentColors, key, isDefault);
+        int color = getColorFromTable(currentColors, key, isDefault);
+        if (org.telegram.messenger.PersonalTweaks.isAmoledDarkMode() && isCurrentThemeDark()) {
+            if (key == key_windowBackgroundWhite || key == key_actionBarDefault || key == key_dialogBackground) {
+                return 0xFF000000;
+            }
+            if (key == key_windowBackgroundGray) {
+                return 0xFF0A0A0D;
+            }
+        }
+        int customAccent = org.telegram.messenger.PersonalTweaks.getAccentColor();
+        if (customAccent != 0) {
+            if (key == key_windowBackgroundWhiteBlueText
+                    || key == key_windowBackgroundWhiteBlueText4
+                    || key == key_chats_actionBackground
+                    || key == key_switchTrackChecked
+                    || key == key_glass_tabSelected
+                    || key == key_glass_tabSelectedText) {
+                return customAccent;
+            }
+        }
+        return color;
     }
 
     /**

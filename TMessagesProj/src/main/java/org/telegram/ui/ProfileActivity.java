@@ -8000,6 +8000,11 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 final TLRPC.User user = getMessagesController().getUser(userId);
                 String username1 = UserObject.getPublicUsername(user);
                 if (user == null || username1 == null) {
+                    if (org.telegram.messenger.PersonalTweaks.isShowNumericId() && userId != 0) {
+                        AndroidUtilities.addToClipboard(String.valueOf(userId));
+                        BulletinFactory.of(ProfileActivity.this).createSimpleBulletin(R.raw.copy, "Copied ID: " + userId).show();
+                        return true;
+                    }
                     return false;
                 }
                 username = username1;

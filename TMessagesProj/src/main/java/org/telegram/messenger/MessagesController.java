@@ -19818,6 +19818,12 @@ public class MessagesController extends BaseController implements NotificationCe
     }
 
     public boolean isDialogMuted(long dialogId, long topicId, TLRPC.Chat chat) {
+        if (PersonalTweaks.isMuteNonContacts() && dialogId > 0 && dialogId != getUserConfig().getClientUserId()) {
+            TLRPC.User u = getUser(dialogId);
+            if (u != null && !u.contact && !u.self && !u.bot && !u.support) {
+                return true;
+            }
+        }
         int mute_type = notificationsPreferences.getInt("notify2_" + NotificationsController.getSharedPrefKey(dialogId, topicId), -1);
         if (mute_type == -1) {
             Boolean forceChannel;

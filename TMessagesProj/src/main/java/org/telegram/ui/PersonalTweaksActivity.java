@@ -1,7 +1,14 @@
 package org.telegram.ui;
 
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.content.Context;
+import android.text.TextUtils;
 import android.view.View;
+import android.widget.EditText;
+import android.widget.LinearLayout;
 
+import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.LiteMode;
 import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.PersonalTweaks;
@@ -21,24 +28,34 @@ public class PersonalTweaksActivity extends UniversalFragment {
     private static final int ID_ULTRA_SMOOTH_PRESET = 10;
     private static final int ID_FREE_RAM_NOW = 11;
 
+    private static final int ID_CLEAN_SETTINGS = 60;
     private static final int ID_HIDE_PHONE = 20;
+    private static final int ID_SHOW_NUMERIC_ID = 36;
+    private static final int ID_MUTE_NON_CONTACTS = 61;
+    private static final int ID_SPAM_KEYWORDS = 62;
     private static final int ID_CONFIRM_CALL = 21;
-    private static final int ID_DISABLE_DOUBLE_TAP = 22;
     private static final int ID_CONFIRM_STICKER = 23;
+    private static final int ID_DISABLE_DOUBLE_TAP = 22;
+
+    private static final int ID_AMOLED_DARK = 63;
+    private static final int ID_ACCENT_PRESET = 64;
+    private static final int ID_GLASS_STYLE = 32;
+    private static final int ID_UNLOCK_LIQUID_GLASS = 33;
+    private static final int ID_HIDE_DIVIDERS = 65;
+    private static final int ID_HEADER_STYLE = 34;
+    private static final int ID_SECOND_TAB_MODE = 42;
+    private static final int ID_BUBBLE_RADIUS = 35;
+
+    private static final int ID_OPEN_BROWSER = 43;
+    private static final int ID_SEARCH_ENGINE = 66;
+    private static final int ID_CHAT_NOTES = 67;
 
     private static final int ID_SHOW_SECONDS = 30;
     private static final int ID_HIDE_STORIES = 31;
-    private static final int ID_GLASS_STYLE = 32;
-    private static final int ID_UNLOCK_LIQUID_GLASS = 33;
-    private static final int ID_HEADER_STYLE = 34;
-    private static final int ID_BUBBLE_RADIUS = 35;
-    private static final int ID_SHOW_NUMERIC_ID = 36;
     private static final int ID_USE_SYSTEM_FONT = 37;
     private static final int ID_DISABLE_PROXIMITY = 38;
     private static final int ID_KEEP_SCREEN_ON = 39;
     private static final int ID_SUGGEST_STICKERS = 41;
-    private static final int ID_SECOND_TAB_MODE = 42;
-    private static final int ID_OPEN_BROWSER = 43;
     private static final int ID_COMPACT_CHAT_LIST = 17;
     private static final int ID_FONT_SIZE = 18;
     private static final int ID_OPEN_THEME = 6;
@@ -57,6 +74,8 @@ public class PersonalTweaksActivity extends UniversalFragment {
     private static final int ID_OPEN_DATA = 40;
     private static final int ID_OPEN_CACHE = 7;
 
+    private static final int ID_EXPORT_JSON = 70;
+    private static final int ID_IMPORT_JSON = 71;
     private static final int ID_RESET_ALL = 50;
 
     private static final int[] FONT_SIZES = {12, 14, 15, 16, 18, 20};
@@ -64,7 +83,7 @@ public class PersonalTweaksActivity extends UniversalFragment {
 
     @Override
     protected CharSequence getTitle() {
-        return "Personal Turbo & UI";
+        return "Personal Turbo & UI · v4";
     }
 
     @Override
@@ -74,34 +93,54 @@ public class PersonalTweaksActivity extends UniversalFragment {
         items.add(UItem.asButton(ID_FREE_RAM_NOW, R.drawable.msg_clearcache, "Free Memory Now",
                 PersonalTweaks.getUsedHeapMb() + " / " + PersonalTweaks.getMaxHeapMb() + " MB"));
         items.add(UItem.asShadow("Active personal tweaks: " + PersonalTweaks.getActiveTweaksCount() +
-                "  •  Disables blur, Liquid Glass, autoplay loops, and trims in-memory image caches."));
+                "  •  Switches to Flat/Minimal mode, disables blur & autoplay loops, and trims image caches."));
 
-        items.add(UItem.asHeader("Privacy & Protection"));
+        items.add(UItem.asHeader("Workspace & Productivity"));
+        items.add(UItem.asButton(ID_CHAT_NOTES, R.drawable.msg_info, "Private Chat Notes",
+                PersonalTweaks.getChatNotes().size() + " saved"));
+        items.add(UItem.asButton(ID_OPEN_BROWSER, R.drawable.msg_speed_fast, "Open Built-in Browser (WebView)"));
+        items.add(UItem.asButton(ID_SEARCH_ENGINE, R.drawable.msg_list, "Browser Search Engine",
+                PersonalTweaks.getBrowserSearchEngineName()));
+        items.add(UItem.asShadow("Telefuel-inspired local private notes plus a lightweight built-in Chromium WebView browser with Share/Copy/Bookmarks."));
+
+        items.add(UItem.asHeader("Privacy & Clean UI"));
+        items.add(UItem.asCheck(ID_CLEAN_SETTINGS, "Clean Settings (Hide Upsell Rows)")
+                .setChecked(PersonalTweaks.isCleanSettingsMode()));
         items.add(UItem.asCheck(ID_HIDE_PHONE, "Hide Phone Number (Settings & Profile)")
                 .setChecked(PersonalTweaks.isHidePhoneNumber()));
-        items.add(UItem.asCheck(ID_SHOW_NUMERIC_ID, "Show Numeric ID in Profiles")
+        items.add(UItem.asCheck(ID_SHOW_NUMERIC_ID, "Show Numeric ID (Tap to Copy)")
                 .setChecked(PersonalTweaks.isShowNumericId()));
+        items.add(UItem.asCheck(ID_MUTE_NON_CONTACTS, "Auto-Mute Non-Contacts (Local)")
+                .setChecked(PersonalTweaks.isMuteNonContacts()));
+        String kw = PersonalTweaks.getSpamKeywords();
+        items.add(UItem.asButton(ID_SPAM_KEYWORDS, R.drawable.msg_delete, "Spam Keyword Filter",
+                TextUtils.isEmpty(kw) ? "None" : kw));
         items.add(UItem.asCheck(ID_CONFIRM_CALL, "Confirm Before Voice / Video Call")
                 .setChecked(PersonalTweaks.isConfirmBeforeCall()));
         items.add(UItem.asCheck(ID_CONFIRM_STICKER, "Confirm Before Sending Stickers")
                 .setChecked(PersonalTweaks.isConfirmBeforeSticker()));
         items.add(UItem.asCheck(ID_DISABLE_DOUBLE_TAP, "Disable Double-Tap Quick Reaction")
                 .setChecked(PersonalTweaks.isDisableDoubleTapReaction()));
-        items.add(UItem.asShadow("Prevents accidental calls, unwanted reactions while scrolling, shows numeric User/Chat IDs, and hides your phone number."));
+        items.add(UItem.asShadow("Hides promotional settings entries, auto-mutes strangers locally, prevents accidental calls/stickers, and protects screenshots."));
 
-        items.add(UItem.asHeader("Liquid Glass & Visual Style"));
-        items.add(UItem.asButton(ID_GLASS_STYLE, R.drawable.msg_theme, "Glass Surface Style",
+        items.add(UItem.asHeader("Theme, Glass & Layout (v4 Engine)"));
+        items.add(UItem.asCheck(ID_AMOLED_DARK, "AMOLED Pure Black (Dark Theme)")
+                .setChecked(PersonalTweaks.isAmoledDarkMode()));
+        items.add(UItem.asButton(ID_ACCENT_PRESET, R.drawable.msg_theme, "Accent Color Preset",
+                PersonalTweaks.getAccentPresetName()));
+        items.add(UItem.asButton(ID_GLASS_STYLE, R.drawable.msg_theme, "Surface Style",
                 PersonalTweaks.getGlassStyleName()));
         items.add(UItem.asCheck(ID_UNLOCK_LIQUID_GLASS, "Unlock Liquid Glass on Low-RAM (Android 13+)")
                 .setChecked(PersonalTweaks.isUnlockLiquidGlass()));
+        items.add(UItem.asCheck(ID_HIDE_DIVIDERS, "Hide Chat List Dividers (Minimal)")
+                .setChecked(PersonalTweaks.isHideChatDividers()));
         items.add(UItem.asButton(ID_HEADER_STYLE, R.drawable.msg_list, "Main Header Style",
                 PersonalTweaks.getHeaderTitleStyleName()));
         items.add(UItem.asButton(ID_SECOND_TAB_MODE, R.drawable.msg_list, "Bottom Tab (Replace Contacts)",
                 PersonalTweaks.getSecondTabModeName()));
-        items.add(UItem.asButton(ID_OPEN_BROWSER, R.drawable.msg_speed_fast, "Open Built-in Browser (WebView)"));
         items.add(UItem.asButton(ID_BUBBLE_RADIUS, R.drawable.msg_theme, "Message Bubble Corners",
                 SharedConfig.bubbleRadius + " dp"));
-        items.add(UItem.asShadow("Applies frosted/crystal translucency, specular rim borders, and deeper shadows across tabs and top panels. Reopen screens to see updated glass/header styles."));
+        items.add(UItem.asShadow("Switch between Flat/Minimal, Classic, Frosted, and Ultra Liquid Glass. Reopen screens or restart app to apply theme/tab changes."));
 
         items.add(UItem.asHeader("Appearance & Chat Experience"));
         items.add(UItem.asCheck(ID_SHOW_SECONDS, "Show Exact Time With Seconds (HH:mm:ss)")
@@ -122,7 +161,6 @@ public class PersonalTweaksActivity extends UniversalFragment {
                 SharedConfig.fontSize + " sp"));
         items.add(UItem.asButton(ID_OPEN_THEME, R.drawable.msg_theme, "Themes & Appearance"));
         items.add(UItem.asButton(ID_OPEN_LITE_MODE, R.drawable.msg_settings, LocaleController.getString(R.string.SettingsPowerSaving)));
-        items.add(UItem.asShadow("Customize timestamps, chat density, typography, and theme presets. Reopen chats to see timestamp format changes."));
 
         items.add(UItem.asHeader("Performance & Memory"));
         items.add(UItem.asCheck(ID_FORCE_LOW_RAM, "Low-RAM Performance Profile")
@@ -139,7 +177,6 @@ public class PersonalTweaksActivity extends UniversalFragment {
                 .setChecked(LiteMode.isEnabled(LiteMode.FLAG_AUTOPLAY_VIDEOS)));
         items.add(UItem.asCheck(ID_AUTOPLAY_GIFS, "Autoplay GIFs")
                 .setChecked(LiteMode.isEnabled(LiteMode.FLAG_AUTOPLAY_GIFS)));
-        items.add(UItem.asShadow("Tuned to prevent GC pauses, GPU stalls, and OutOfMemoryError crashes on 3–4 GB RAM devices."));
 
         items.add(UItem.asHeader("Network & Storage"));
         items.add(UItem.asCheck(ID_FAST_DOWNLOAD, "High-Throughput Downloads (512 KB / 8x)")
@@ -155,9 +192,11 @@ public class PersonalTweaksActivity extends UniversalFragment {
                 "  •  Dark: " + (Theme.isCurrentThemeDark() ? "On" : "Off")
         ));
 
-        items.add(UItem.asHeader("Maintenance"));
+        items.add(UItem.asHeader("Backup & Maintenance"));
+        items.add(UItem.asButton(ID_EXPORT_JSON, R.drawable.msg_info, "Export Settings (Copy JSON)"));
+        items.add(UItem.asButton(ID_IMPORT_JSON, R.drawable.msg_list, "Import Settings (From Clipboard)"));
         items.add(UItem.asButton(ID_RESET_ALL, R.drawable.msg_delete, "Reset All Personal Tweaks"));
-        items.add(UItem.asShadow("Personal client v3.0 • Liquid Glass, UI Polish & Official Telegram 13.4.6."));
+        items.add(UItem.asShadow("Personal client v4.0 • Built from official open-source Telegram 13.4.6."));
     }
 
     @Override
@@ -168,12 +207,11 @@ public class PersonalTweaksActivity extends UniversalFragment {
                 listView.adapter.update(true);
                 BulletinFactory.of(this).createSimpleBulletin(
                         R.raw.info,
-                        "Ultra-Smooth preset applied. Restart app for full cache effect."
+                        "Ultra-Smooth preset applied. Restart app for full effect."
                 ).show();
                 break;
             case ID_FREE_RAM_NOW: {
-                long freedBytes = PersonalTweaks.freeMemoryNow();
-                long freedMb = Math.max(0L, freedBytes / (1024L * 1024L));
+                long freedMb = Math.max(0L, PersonalTweaks.freeMemoryNow() / (1024L * 1024L));
                 listView.adapter.update(true);
                 BulletinFactory.of(this).createSimpleBulletin(
                         R.raw.info,
@@ -182,6 +220,20 @@ public class PersonalTweaksActivity extends UniversalFragment {
                 ).show();
                 break;
             }
+            case ID_CHAT_NOTES:
+                presentFragment(new PersonalChatNotesActivity());
+                break;
+            case ID_OPEN_BROWSER:
+                presentFragment(new BrowserTabFragment(false));
+                break;
+            case ID_SEARCH_ENGINE:
+                PersonalTweaks.setBrowserSearchEngine((PersonalTweaks.getBrowserSearchEngine() + 1) % 4);
+                listView.adapter.update(true);
+                break;
+            case ID_CLEAN_SETTINGS:
+                PersonalTweaks.setCleanSettingsMode(!PersonalTweaks.isCleanSettingsMode());
+                listView.adapter.update(true);
+                break;
             case ID_HIDE_PHONE:
                 PersonalTweaks.setHidePhoneNumber(!PersonalTweaks.isHidePhoneNumber());
                 listView.adapter.update(true);
@@ -190,16 +242,55 @@ public class PersonalTweaksActivity extends UniversalFragment {
                 PersonalTweaks.setShowNumericId(!PersonalTweaks.isShowNumericId());
                 listView.adapter.update(true);
                 break;
-            case ID_GLASS_STYLE:
-                PersonalTweaks.setGlassStyle((PersonalTweaks.getGlassStyle() + 1) % 3);
+            case ID_MUTE_NON_CONTACTS:
+                PersonalTweaks.setMuteNonContacts(!PersonalTweaks.isMuteNonContacts());
+                listView.adapter.update(true);
+                break;
+            case ID_SPAM_KEYWORDS:
+                showSpamKeywordsDialog();
+                break;
+            case ID_CONFIRM_CALL:
+                PersonalTweaks.setConfirmBeforeCall(!PersonalTweaks.isConfirmBeforeCall());
+                listView.adapter.update(true);
+                break;
+            case ID_CONFIRM_STICKER:
+                PersonalTweaks.setConfirmBeforeSticker(!PersonalTweaks.isConfirmBeforeSticker());
+                listView.adapter.update(true);
+                break;
+            case ID_DISABLE_DOUBLE_TAP:
+                PersonalTweaks.setDisableDoubleTapReaction(!PersonalTweaks.isDisableDoubleTapReaction());
+                listView.adapter.update(true);
+                break;
+            case ID_AMOLED_DARK:
+                PersonalTweaks.setAmoledDarkMode(!PersonalTweaks.isAmoledDarkMode());
                 listView.adapter.update(true);
                 BulletinFactory.of(this).createSimpleBulletin(
                         R.raw.info,
-                        "Glass Style: " + PersonalTweaks.getGlassStyleName() + " (reopen chat list to apply)"
+                        "AMOLED mode updated. Restart app to repaint all surfaces."
+                ).show();
+                break;
+            case ID_ACCENT_PRESET:
+                PersonalTweaks.setAccentPreset((PersonalTweaks.getAccentPreset() + 1) % 6);
+                listView.adapter.update(true);
+                BulletinFactory.of(this).createSimpleBulletin(
+                        R.raw.info,
+                        "Accent: " + PersonalTweaks.getAccentPresetName() + " (restart app to apply)"
+                ).show();
+                break;
+            case ID_GLASS_STYLE:
+                PersonalTweaks.setGlassStyle((PersonalTweaks.getGlassStyle() + 1) % 4);
+                listView.adapter.update(true);
+                BulletinFactory.of(this).createSimpleBulletin(
+                        R.raw.info,
+                        "Surface Style: " + PersonalTweaks.getGlassStyleName() + " (reopen chat list)"
                 ).show();
                 break;
             case ID_UNLOCK_LIQUID_GLASS:
                 PersonalTweaks.setUnlockLiquidGlass(!PersonalTweaks.isUnlockLiquidGlass());
+                listView.adapter.update(true);
+                break;
+            case ID_HIDE_DIVIDERS:
+                PersonalTweaks.setHideChatDividers(!PersonalTweaks.isHideChatDividers());
                 listView.adapter.update(true);
                 break;
             case ID_HEADER_STYLE:
@@ -207,7 +298,7 @@ public class PersonalTweaksActivity extends UniversalFragment {
                 listView.adapter.update(true);
                 BulletinFactory.of(this).createSimpleBulletin(
                         R.raw.info,
-                        "Header Style: " + PersonalTweaks.getHeaderTitleStyleName() + " (reopen app to apply)"
+                        "Header: " + PersonalTweaks.getHeaderTitleStyleName() + " (restart app)"
                 ).show();
                 break;
             case ID_SECOND_TAB_MODE:
@@ -215,11 +306,8 @@ public class PersonalTweaksActivity extends UniversalFragment {
                 listView.adapter.update(true);
                 BulletinFactory.of(this).createSimpleBulletin(
                         R.raw.info,
-                        "Bottom Tab: " + PersonalTweaks.getSecondTabModeName() + " (restart app to apply)"
+                        "Bottom Tab: " + PersonalTweaks.getSecondTabModeName() + " (restart app)"
                 ).show();
-                break;
-            case ID_OPEN_BROWSER:
-                presentFragment(new BrowserTabFragment(false));
                 break;
             case ID_BUBBLE_RADIUS: {
                 int next = BUBBLE_RADII[0];
@@ -234,16 +322,12 @@ public class PersonalTweaksActivity extends UniversalFragment {
                 listView.adapter.update(true);
                 break;
             }
-            case ID_CONFIRM_CALL:
-                PersonalTweaks.setConfirmBeforeCall(!PersonalTweaks.isConfirmBeforeCall());
+            case ID_SHOW_SECONDS:
+                PersonalTweaks.setShowTimeWithSeconds(!PersonalTweaks.isShowTimeWithSeconds());
                 listView.adapter.update(true);
                 break;
-            case ID_CONFIRM_STICKER:
-                PersonalTweaks.setConfirmBeforeSticker(!PersonalTweaks.isConfirmBeforeSticker());
-                listView.adapter.update(true);
-                break;
-            case ID_DISABLE_DOUBLE_TAP:
-                PersonalTweaks.setDisableDoubleTapReaction(!PersonalTweaks.isDisableDoubleTapReaction());
+            case ID_HIDE_STORIES:
+                PersonalTweaks.setHideStories(!PersonalTweaks.isHideStories());
                 listView.adapter.update(true);
                 break;
             case ID_USE_SYSTEM_FONT:
@@ -264,14 +348,6 @@ public class PersonalTweaksActivity extends UniversalFragment {
                 break;
             case ID_SUGGEST_STICKERS:
                 SharedConfig.setSuggestStickers((SharedConfig.suggestStickers + 1) % 3);
-                listView.adapter.update(true);
-                break;
-            case ID_SHOW_SECONDS:
-                PersonalTweaks.setShowTimeWithSeconds(!PersonalTweaks.isShowTimeWithSeconds());
-                listView.adapter.update(true);
-                break;
-            case ID_HIDE_STORIES:
-                PersonalTweaks.setHideStories(!PersonalTweaks.isHideStories());
                 listView.adapter.update(true);
                 break;
             case ID_COMPACT_CHAT_LIST:
@@ -344,23 +420,73 @@ public class PersonalTweaksActivity extends UniversalFragment {
             case ID_OPEN_CACHE:
                 presentFragment(new CacheControlActivity());
                 break;
-            case ID_RESET_ALL: {
-                if (getParentActivity() == null) {
-                    return;
+            case ID_EXPORT_JSON: {
+                String json = PersonalTweaks.exportToJson();
+                AndroidUtilities.addToClipboard(json);
+                BulletinFactory.of(this).createSimpleBulletin(R.raw.info, "Settings JSON copied to clipboard.").show();
+                break;
+            }
+            case ID_IMPORT_JSON: {
+                Context ctx = getParentActivity();
+                if (ctx == null) return;
+                ClipboardManager cm = (ClipboardManager) ctx.getSystemService(Context.CLIPBOARD_SERVICE);
+                String text = null;
+                if (cm != null && cm.hasPrimaryClip()) {
+                    ClipData clip = cm.getPrimaryClip();
+                    if (clip != null && clip.getItemCount() > 0 && clip.getItemAt(0).getText() != null) {
+                        text = clip.getItemAt(0).getText().toString();
+                    }
                 }
-                AlertDialog.Builder builder = new AlertDialog.Builder(getParentActivity());
-                builder.setTitle("Reset Personal Tweaks");
-                builder.setMessage("Restore all Personal Turbo & UI settings to defaults?");
-                builder.setPositiveButton("Reset", (d, w) -> {
-                    PersonalTweaks.resetAllToDefaults();
-                    listView.adapter.update(true);
-                    BulletinFactory.of(this).createSimpleBulletin(R.raw.info, "All personal tweaks reset.").show();
-                });
-                builder.setNegativeButton(LocaleController.getString(R.string.Cancel), null);
-                showDialog(builder.create());
+                boolean ok = PersonalTweaks.importFromJson(text);
+                listView.adapter.update(true);
+                BulletinFactory.of(this).createSimpleBulletin(
+                        R.raw.info,
+                        ok ? "Settings imported! Restart app for full effect." : "Clipboard does not contain valid settings JSON."
+                ).show();
+                break;
+            }
+            case ID_RESET_ALL: {
+                if (getParentActivity() == null) return;
+                new AlertDialog.Builder(getParentActivity())
+                        .setTitle("Reset Personal Tweaks")
+                        .setMessage("Restore all Personal Turbo & UI v4 settings to defaults?")
+                        .setPositiveButton("Reset", (d, w) -> {
+                            PersonalTweaks.resetAllToDefaults();
+                            listView.adapter.update(true);
+                            BulletinFactory.of(this).createSimpleBulletin(R.raw.info, "All personal tweaks reset.").show();
+                        })
+                        .setNegativeButton(LocaleController.getString(R.string.Cancel), null)
+                        .show();
                 break;
             }
         }
+    }
+
+    private void showSpamKeywordsDialog() {
+        Context ctx = getParentActivity();
+        if (ctx == null) return;
+        LinearLayout layout = new LinearLayout(ctx);
+        layout.setOrientation(LinearLayout.VERTICAL);
+        int pad = AndroidUtilities.dp(20);
+        layout.setPadding(pad, AndroidUtilities.dp(8), pad, AndroidUtilities.dp(4));
+
+        EditText input = new EditText(ctx);
+        input.setHint("crypto, giveaway, casino (comma-separated)");
+        input.setText(PersonalTweaks.getSpamKeywords());
+        input.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText));
+        input.setHintTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteHintText));
+        layout.addView(input);
+
+        showDialog(new AlertDialog.Builder(ctx)
+                .setTitle("Local Spam Keyword Filter")
+                .setView(layout)
+                .setPositiveButton("Save", (d, w) -> {
+                    PersonalTweaks.setSpamKeywords(input.getText().toString());
+                    listView.adapter.update(true);
+                    BulletinFactory.of(this).createSimpleBulletin(R.raw.info, "Spam keywords updated.").show();
+                })
+                .setNegativeButton(LocaleController.getString(R.string.Cancel), null)
+                .create());
     }
 
     @Override
