@@ -137,6 +137,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
      * {@link #prepareDialogsActivity} places Chats before the fragment is created.
      */
     private boolean newsTabShown, callsTabShown;
+    private int currentSecondTabMode;
     /** A News change came while the pager moved: it is applied at the scroll's end. */
     private boolean optionalTabsPending;
     /** Pages of a kind that is no longer theirs: each is dropped once the pager rests on another page, see {@link #checkReplacedFragments}. */
@@ -168,8 +169,9 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         iBlur3SourceColor = new GlassSourceColor();
 
         // the pages are made by these two, and checkOptionalTabs() keeps them, the tabs and the pages together
-        newsTabShown = PersonalTweaks.getSecondTabMode() == PersonalTweaks.TAB_MODE_NEWS
-                || (PersonalTweaks.getSecondTabMode() == PersonalTweaks.TAB_MODE_CONTACTS && getMessagesController().newsFeedAllowed());
+        currentSecondTabMode = PersonalTweaks.getSecondTabMode();
+        newsTabShown = currentSecondTabMode == PersonalTweaks.TAB_MODE_NEWS
+                || (currentSecondTabMode == PersonalTweaks.TAB_MODE_CONTACTS && getMessagesController().newsFeedAllowed());
         callsTabShown = getMessagesController().callsTabShown();
 
         Bulletin.Delegate delegate = new Bulletin.Delegate() {
@@ -342,7 +344,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         if (tabsView == null || tabs[INDEX_CONTACTS] == null) {
             return;
         }
-        if (newsTabShown) {
+        if (newsTabShown || PersonalTweaks.getSecondTabMode() == PersonalTweaks.TAB_MODE_BROWSER) {
             tabs[INDEX_CONTACTS].setCounter(null, true, false);
             return;
         }
@@ -378,7 +380,11 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         tabs = new GlassTabView[INDEX_PROFILE + 1];
         tabs[INDEX_CHATS] = GlassTabView.createMainTab(context, resourceProvider, GlassTabView.TabAnimation.CHATS, R.string.MainTabsChats);
         tabs[INDEX_NEWS] = GlassTabView.createMainTab(context, resourceProvider, GlassTabView.TabAnimation.NEWS, R.string.NewsTitle);
-        tabs[INDEX_CONTACTS] = GlassTabView.createMainTab(context, resourceProvider, GlassTabView.TabAnimation.CONTACTS, R.string.MainTabsContacts);
+        if (currentSecondTabMode == PersonalTweaks.TAB_MODE_BROWSER) {
+            tabs[INDEX_CONTACTS] = GlassTabView.createMainTabWithTitle(context, resourceProvider, GlassTabView.TabAnimation.LINK, "Browser");
+        } else {
+            tabs[INDEX_CONTACTS] = GlassTabView.createMainTab(context, resourceProvider, GlassTabView.TabAnimation.CONTACTS, R.string.MainTabsContacts);
+        }
         tabs[INDEX_SETTINGS] = GlassTabView.createMainTab(context, resourceProvider, GlassTabView.TabAnimation.SETTINGS, R.string.Settings);
         tabs[INDEX_CALLS] = GlassTabView.createMainTab(context, resourceProvider, GlassTabView.TabAnimation.CALLS, R.string.MainTabsCalls);
         tabs[INDEX_PROFILE] = GlassTabView.createAvatar(context, resourceProvider, currentAccount, R.string.MainTabsProfile);

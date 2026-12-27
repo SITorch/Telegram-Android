@@ -1736,7 +1736,7 @@ public class SharedConfig {
     }
 
     public static boolean canBlurChat() {
-        return LiteMode.isBlurSupported() && (getDevicePerformanceClass() >= PERFORMANCE_CLASS_AVERAGE || BuildVars.DEBUG_PRIVATE_VERSION);
+        return LiteMode.isBlurSupported() && (PersonalTweaks.isUnlockLiquidGlass() || getDevicePerformanceClass() >= PERFORMANCE_CLASS_AVERAGE || BuildVars.DEBUG_PRIVATE_VERSION);
     }
 
     public static boolean chatBlurEnabled() {

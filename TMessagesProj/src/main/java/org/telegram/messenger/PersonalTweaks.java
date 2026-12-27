@@ -245,6 +245,12 @@ public class PersonalTweaks {
         if (prefs != null) {
             prefs.edit().putInt(KEY_GLASS_STYLE, glassStyle).apply();
         }
+        if (glassStyle == GLASS_STYLE_FROSTED || glassStyle == GLASS_STYLE_ULTRA_LIQUID) {
+            setUnlockLiquidGlass(true);
+            setReduceBlurOverhead(false);
+            LiteMode.toggleFlag(LiteMode.FLAG_CHAT_BLUR, true);
+            LiteMode.toggleFlag(LiteMode.FLAG_LIQUID_GLASS, true);
+        }
     }
 
     public static String getGlassStyleName() {
@@ -457,6 +463,10 @@ public class PersonalTweaks {
         setReduceBlurOverhead(true);
         setLeanImageCache(true);
         setFastDownloadBoost(true);
+        glassStyle = GLASS_STYLE_CLASSIC;
+        if (prefs != null) {
+            prefs.edit().putInt(KEY_GLASS_STYLE, glassStyle).apply();
+        }
         LiteMode.toggleFlag(LiteMode.FLAG_CHAT_BLUR, false);
         LiteMode.toggleFlag(LiteMode.FLAG_LIQUID_GLASS, false);
         LiteMode.toggleFlag(LiteMode.FLAG_CHAT_THANOS, false);
