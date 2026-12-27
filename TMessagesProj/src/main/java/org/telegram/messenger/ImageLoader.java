@@ -2119,13 +2119,14 @@ public class ImageLoader {
         thumbGeneratingQueue.setPriority(Thread.MIN_PRIORITY);
 
         int memoryClass = ((ActivityManager) ApplicationLoader.applicationContext.getSystemService(Context.ACTIVITY_SERVICE)).getMemoryClass();
+        boolean leanCache = PersonalTweaks.isLeanImageCache();
         int maxSize;
-        if (canForce8888 = memoryClass >= 192) {
+        if (canForce8888 = (!leanCache && memoryClass >= 192)) {
             maxSize = 30;
         } else {
-            maxSize = 15;
+            maxSize = leanCache ? 10 : 15;
         }
-        int cacheSize = DEBUG_MODE ? 1 : Math.min(maxSize, memoryClass / 7) * 1024 * 1024;
+        int cacheSize = DEBUG_MODE ? 1 : Math.min(maxSize, memoryClass / (leanCache ? 10 : 7)) * 1024 * 1024;
 
         int commonCacheSize =  DEBUG_MODE ? 1 : (int) (cacheSize * 0.8f);
         int smallImagesCacheSize =   DEBUG_MODE ? 1 : (int) (cacheSize * 0.2f);
@@ -2181,7 +2182,8 @@ public class ImageLoader {
             }
         };
 
-        lottieMemCache = new LruCache<BitmapDrawable>(DEBUG_MODE ? 1 : 512 * 512 * 2 * 4 * 5) {
+        int lottieCacheBytes = leanCache ? (512 * 512 * 2 * 4 * 2) : (512 * 512 * 2 * 4 * 5);
+        lottieMemCache = new LruCache<BitmapDrawable>(DEBUG_MODE ? 1 : lottieCacheBytes) {
 
             @Override
             protected int sizeOf(String key, BitmapDrawable value) {

@@ -1,0 +1,91 @@
+name: Build Personal Telegram APK (arm64-v8a)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main, master ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+
+    steps:
+      - name: Free Disk Space
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/share/boost /usr/local/lib/android/sdk/ndk/25* || true
+          df -h
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 1
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Setup Android SDK & NDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: 'platforms;android-36 build-tools;36.0.0 ndk;27.2.12479018 cmake;3.22.1'
+
+      - name: Inject personal API_ID / API_HASH (from Secrets)
+        env:
+          TG_API_ID: ${{ secrets.TG_API_ID }}
+          TG_API_HASH: ${{ secrets.TG_API_HASH }}
+        run: |
+          if [ -z "$TG_API_ID" ] || [ -z "$TG_API_HASH" ]; then
+            echo "ERROR: Please add TG_API_ID and TG_API_HASH in GitHub Repository Secrets (from https://my.telegram.org)."
+            exit 1
+          fi
+          sed -i "s/public static int APP_ID = .*/public static int APP_ID = ${TG_API_ID};/" TMessagesProj/src/main/java/org/telegram/messenger/BuildVars.java
+          sed -i "s/public static String APP_HASH = .*/public static String APP_HASH = \"${TG_API_HASH}\";/" TMessagesProj/src/main/java/org/telegram/messenger/BuildVars.java
+          sed -i "s/public static boolean CHECK_UPDATES = true;/public static boolean CHECK_UPDATES = false;/" TMessagesProj/src/main/java/org/telegram/messenger/BuildVars.java
+          sed -i "s/public static boolean SUPPORTS_PASSKEYS = true;/public static boolean SUPPORTS_PASSKEYS = false;/" TMessagesProj/src/main/java/org/telegram/messenger/BuildVars.java
+          sed -i "s/public static boolean SUPPORTS_FPNV = true;/public static boolean SUPPORTS_FPNV = false;/" TMessagesProj/src/main/java/org/telegram/messenger/BuildVars.java
+
+      - name: Decode personal signing keystore (from Secrets)
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+        run: |
+          mkdir -p TMessagesProj/config
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 --decode > TMessagesProj/config/release.keystore
+          else
+            echo "WARNING: KEYSTORE_BASE64 not set; generating ephemeral signing key."
+            keytool -genkeypair -v -keystore TMessagesProj/config/release.keystore \
+              -alias "${{ secrets.KEY_ALIAS || 'personalkey' }}" \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -storepass "${{ secrets.KEYSTORE_PASSWORD || 'personalpass123' }}" \
+              -keypass "${{ secrets.KEY_PASSWORD || 'personalpass123' }}" \
+              -dname "CN=PersonalTelegram, OU=Personal, O=Personal, L=Local, S=Local, C=US"
+          fi
+
+      - name: Build Signed Standalone APK (arm64-v8a)
+        env:
+          RELEASE_STORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD || 'personalpass123' }}
+          RELEASE_KEY_ALIAS: ${{ secrets.KEY_ALIAS || 'personalkey' }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD || 'personalpass123' }}
+        run: |
+          chmod +x gradlew
+          ./gradlew :TMessagesProj_AppStandalone:assembleAfatStandalone \
+            -PARM64_ONLY=true \
+            -PAPP_PACKAGE="${{ vars.APP_PACKAGE || 'org.telegram.custom.personal' }}" \
+            -PRELEASE_STORE_PASSWORD="$RELEASE_STORE_PASSWORD" \
+            -PRELEASE_KEY_ALIAS="$RELEASE_KEY_ALIAS" \
+            -PRELEASE_KEY_PASSWORD="$RELEASE_KEY_PASSWORD" \
+            --no-daemon --stacktrace
+
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Telegram-Custom-arm64-v8a
+          path: TMessagesProj_AppStandalone/build/outputs/apk/**/*.apk
+          if-no-files-found: error
