@@ -12,7 +12,6 @@ public class PersonalTweaks {
     private static final String KEY_REDUCE_BLUR_OVERHEAD = "reduce_blur_overhead";
     private static final String KEY_LEAN_IMAGE_CACHE = "lean_image_cache";
     private static final String KEY_FAST_DOWNLOAD_BOOST = "fast_download_boost";
-    private static final String KEY_PREFER_AMOLED_DARK = "prefer_amoled_dark";
 
     private static SharedPreferences prefs;
 
@@ -24,7 +23,6 @@ public class PersonalTweaks {
     public static boolean reduceBlurOverhead;
     public static boolean leanImageCache;
     public static boolean fastDownloadBoost;
-    public static boolean preferAmoledDark;
 
     private static void ensureLoaded() {
         if (loaded) {
@@ -53,7 +51,6 @@ public class PersonalTweaks {
             reduceBlurOverhead = prefs.getBoolean(KEY_REDUCE_BLUR_OVERHEAD, lowRamDefault);
             leanImageCache = prefs.getBoolean(KEY_LEAN_IMAGE_CACHE, lowRamDefault);
             fastDownloadBoost = prefs.getBoolean(KEY_FAST_DOWNLOAD_BOOST, true);
-            preferAmoledDark = prefs.getBoolean(KEY_PREFER_AMOLED_DARK, false);
             loaded = true;
         }
     }
@@ -121,16 +118,42 @@ public class PersonalTweaks {
         }
     }
 
-    public static boolean isPreferAmoledDark() {
-        ensureLoaded();
-        return preferAmoledDark;
+    /**
+     * One-tap preset tuned for budget/low-RAM chipsets (e.g., UMS9230E / 3-4 GB RAM).
+     * Disables heavy GPU glass/blur effects and background autoplay loops, then trims RAM cache.
+     */
+    public static void applyUltraSmoothPreset() {
+        setForceLowRamClass(true);
+        setReduceBlurOverhead(true);
+        setLeanImageCache(true);
+        setFastDownloadBoost(true);
+        LiteMode.toggleFlag(LiteMode.FLAG_CHAT_BLUR, false);
+        LiteMode.toggleFlag(LiteMode.FLAG_LIQUID_GLASS, false);
+        LiteMode.toggleFlag(LiteMode.FLAG_CHAT_THANOS, false);
+        LiteMode.toggleFlag(LiteMode.FLAG_AUTOPLAY_VIDEOS, false);
+        LiteMode.toggleFlag(LiteMode.FLAG_AUTOPLAY_GIFS, false);
+        LiteMode.toggleFlag(LiteMode.FLAG_ANIMATED_STICKERS_CHAT, false);
+        freeMemoryNow();
     }
 
-    public static void setPreferAmoledDark(boolean value) {
-        ensureLoaded();
-        preferAmoledDark = value;
-        if (prefs != null) {
-            prefs.edit().putBoolean(KEY_PREFER_AMOLED_DARK, value).apply();
+    public static long freeMemoryNow() {
+        Runtime rt = Runtime.getRuntime();
+        long before = rt.totalMemory() - rt.freeMemory();
+        try {
+            ImageLoader.getInstance().clearMemory();
+        } catch (Throwable ignore) {
         }
+        System.gc();
+        long after = rt.totalMemory() - rt.freeMemory();
+        return Math.max(0L, before - after);
+    }
+
+    public static int getUsedHeapMb() {
+        Runtime rt = Runtime.getRuntime();
+        return (int) ((rt.totalMemory() - rt.freeMemory()) / (1024L * 1024L));
+    }
+
+    public static int getMaxHeapMb() {
+        return (int) (Runtime.getRuntime().maxMemory() / (1024L * 1024L));
     }
 }
