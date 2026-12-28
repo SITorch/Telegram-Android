@@ -11353,7 +11353,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     boolean floatingButtonHidden;
 
     private void hideFloatingButton(boolean hide) {
-        if (rightSlidingDialogContainer.hasFragment()) {
+        if (PersonalTweaks.isHideComposeFab() || rightSlidingDialogContainer.hasFragment()) {
             hide = true;
         }
         if (hide && floatingForceVisible) {

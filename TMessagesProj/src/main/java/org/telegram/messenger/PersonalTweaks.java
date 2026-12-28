@@ -46,6 +46,30 @@ public class PersonalTweaks {
     private static final String KEY_MUTE_NON_CONTACTS = "mute_non_contacts";
     private static final String KEY_SPAM_KEYWORDS = "spam_keywords";
     private static final String KEY_CHAT_NOTES_JSON = "chat_notes_json";
+    private static final String KEY_HIDE_COMPOSE_FAB = "hide_compose_fab";
+
+    // v4.1 additions
+    private static final String KEY_BROWSER_DARK_PAGES = "browser_dark_pages";
+    private static final String KEY_QUICK_BOOKMARKS_JSON = "quick_bookmarks_json";
+    private static final String KEY_AI_PROVIDER = "ai_provider";
+    private static final String KEY_AI_API_KEY = "ai_api_key";
+    private static final String KEY_AI_MODEL = "ai_model";
+    private static final String KEY_APP_ICON_INDEX = "app_icon_index";
+
+    public static final int AI_PROVIDER_GEMINI = 0;
+    public static final int AI_PROVIDER_GROQ = 1;
+    public static final int AI_PROVIDER_OPENAI = 2;
+    public static final int AI_PROVIDER_OPENROUTER = 3;
+
+    public static class QuickBookmark {
+        public String title;
+        public String url;
+
+        public QuickBookmark(String title, String url) {
+            this.title = title;
+            this.url = url;
+        }
+    }
 
     public static final int GLASS_STYLE_CLASSIC = 0;
     public static final int GLASS_STYLE_FROSTED = 1;
@@ -66,6 +90,7 @@ public class PersonalTweaks {
     public static final int ACCENT_ROYAL_VIOLET = 3;
     public static final int ACCENT_SUNSET_AMBER = 4;
     public static final int ACCENT_ROSE = 5;
+    public static final int ACCENT_MONET = 6;
 
     public static final int SEARCH_DUCKDUCKGO = 0;
     public static final int SEARCH_GOOGLE = 1;
@@ -121,8 +146,15 @@ public class PersonalTweaks {
     public static int accentPreset;
     public static int browserSearchEngine;
     public static boolean muteNonContacts;
+    public static boolean hideComposeFab;
     public static String spamKeywords = "";
     private static String[] cachedSpamTokens = new String[0];
+
+    public static boolean browserDarkPages;
+    public static int aiProvider;
+    public static String aiApiKey = "";
+    public static String aiModel = "";
+    public static int appIconIndex;
 
     private static void ensureLoaded() {
         if (loaded) {
@@ -175,7 +207,13 @@ public class PersonalTweaks {
             accentPreset = prefs.getInt(KEY_ACCENT_PRESET, ACCENT_DEFAULT);
             browserSearchEngine = prefs.getInt(KEY_BROWSER_SEARCH_ENGINE, SEARCH_DUCKDUCKGO);
             muteNonContacts = prefs.getBoolean(KEY_MUTE_NON_CONTACTS, false);
+            hideComposeFab = prefs.getBoolean(KEY_HIDE_COMPOSE_FAB, false);
             spamKeywords = prefs.getString(KEY_SPAM_KEYWORDS, "");
+            browserDarkPages = prefs.getBoolean(KEY_BROWSER_DARK_PAGES, false);
+            aiProvider = prefs.getInt(KEY_AI_PROVIDER, AI_PROVIDER_GEMINI);
+            aiApiKey = prefs.getString(KEY_AI_API_KEY, "");
+            aiModel = prefs.getString(KEY_AI_MODEL, "");
+            appIconIndex = prefs.getInt(KEY_APP_ICON_INDEX, 0);
             rebuildSpamTokens();
             loaded = true;
         }
@@ -544,7 +582,7 @@ public class PersonalTweaks {
 
     public static void setAccentPreset(int preset) {
         ensureLoaded();
-        accentPreset = Math.max(0, Math.min(5, preset));
+        accentPreset = Math.max(0, Math.min(6, preset));
         putInt(KEY_ACCENT_PRESET, accentPreset);
     }
 
@@ -560,6 +598,8 @@ public class PersonalTweaks {
                 return "Sunset Amber";
             case ACCENT_ROSE:
                 return "Rose";
+            case ACCENT_MONET:
+                return "Monet (Material You)";
             default:
                 return "Default";
         }
@@ -577,9 +617,28 @@ public class PersonalTweaks {
                 return 0xFFF59E0B;
             case ACCENT_ROSE:
                 return 0xFFF43F5E;
+            case ACCENT_MONET:
+                if (android.os.Build.VERSION.SDK_INT >= 31 && ApplicationLoader.applicationContext != null) {
+                    try {
+                        return ApplicationLoader.applicationContext.getColor(android.R.color.system_accent1_500);
+                    } catch (Throwable ignore) {
+                    }
+                }
+                return 0xFF00B8D4;
             default:
                 return 0;
         }
+    }
+
+    public static boolean isHideComposeFab() {
+        ensureLoaded();
+        return hideComposeFab;
+    }
+
+    public static void setHideComposeFab(boolean value) {
+        ensureLoaded();
+        hideComposeFab = value;
+        putBool(KEY_HIDE_COMPOSE_FAB, value);
     }
 
     public static int getBrowserSearchEngine() {
@@ -784,6 +843,7 @@ public class PersonalTweaks {
             root.put(KEY_ACCENT_PRESET, accentPreset);
             root.put(KEY_BROWSER_SEARCH_ENGINE, browserSearchEngine);
             root.put(KEY_MUTE_NON_CONTACTS, muteNonContacts);
+            root.put(KEY_HIDE_COMPOSE_FAB, hideComposeFab);
             root.put(KEY_SPAM_KEYWORDS, spamKeywords);
             if (prefs != null) {
                 root.put(KEY_CHAT_NOTES_JSON, prefs.getString(KEY_CHAT_NOTES_JSON, "[]"));
@@ -825,6 +885,7 @@ public class PersonalTweaks {
             if (root.has(KEY_ACCENT_PRESET)) setAccentPreset(root.getInt(KEY_ACCENT_PRESET));
             if (root.has(KEY_BROWSER_SEARCH_ENGINE)) setBrowserSearchEngine(root.getInt(KEY_BROWSER_SEARCH_ENGINE));
             if (root.has(KEY_MUTE_NON_CONTACTS)) setMuteNonContacts(root.getBoolean(KEY_MUTE_NON_CONTACTS));
+            if (root.has(KEY_HIDE_COMPOSE_FAB)) setHideComposeFab(root.getBoolean(KEY_HIDE_COMPOSE_FAB));
             if (root.has(KEY_SPAM_KEYWORDS)) setSpamKeywords(root.getString(KEY_SPAM_KEYWORDS));
             if (root.has(KEY_CHAT_NOTES_JSON)) {
                 prefs.edit().putString(KEY_CHAT_NOTES_JSON, root.getString(KEY_CHAT_NOTES_JSON)).apply();
@@ -862,6 +923,7 @@ public class PersonalTweaks {
         if (accentPreset != ACCENT_DEFAULT) count++;
         if (browserSearchEngine != SEARCH_DUCKDUCKGO) count++;
         if (muteNonContacts) count++;
+        if (hideComposeFab) count++;
         if (cachedSpamTokens.length > 0) count++;
         return count;
     }
@@ -893,6 +955,7 @@ public class PersonalTweaks {
         setAccentPreset(ACCENT_DEFAULT);
         setBrowserSearchEngine(SEARCH_DUCKDUCKGO);
         setMuteNonContacts(false);
+        setHideComposeFab(false);
         setSpamKeywords("");
     }
 
@@ -909,6 +972,197 @@ public class PersonalTweaks {
         LiteMode.toggleFlag(LiteMode.FLAG_AUTOPLAY_GIFS, false);
         LiteMode.toggleFlag(LiteMode.FLAG_ANIMATED_STICKERS_CHAT, false);
         freeMemoryNow();
+    }
+
+    /**
+     * Telefuel-inspired Focus Mode: strips distractions in one tap without touching account data.
+     */
+    public static void applyFocusMode() {
+        setHideStories(true);
+        setHideComposeFab(true);
+        setHideChatDividers(true);
+        setCleanSettingsMode(true);
+        setMuteNonContacts(true);
+        setDisableDoubleTapReaction(true);
+        setConfirmBeforeCall(true);
+        setConfirmBeforeSticker(true);
+        setGlassStyle(GLASS_STYLE_FLAT);
+    }
+
+    // ===== Browser Dark Pages & Quick Bookmarks =====
+
+    public static boolean isBrowserDarkPages() {
+        ensureLoaded();
+        return browserDarkPages;
+    }
+
+    public static void setBrowserDarkPages(boolean value) {
+        ensureLoaded();
+        browserDarkPages = value;
+        putBool(KEY_BROWSER_DARK_PAGES, value);
+    }
+
+    public static ArrayList<QuickBookmark> getQuickBookmarks() {
+        ensureLoaded();
+        ArrayList<QuickBookmark> list = new ArrayList<>();
+        if (prefs == null) return list;
+        String raw = prefs.getString(KEY_QUICK_BOOKMARKS_JSON, "[]");
+        try {
+            JSONArray arr = new JSONArray(raw);
+            for (int i = 0; i < arr.length(); i++) {
+                JSONObject o = arr.optJSONObject(i);
+                if (o != null) {
+                    String u = o.optString("url", "");
+                    if (!TextUtils.isEmpty(u)) {
+                        list.add(new QuickBookmark(o.optString("title", u), u));
+                    }
+                }
+            }
+        } catch (Throwable ignore) {
+        }
+        return list;
+    }
+
+    public static boolean isQuickBookmarked(String url) {
+        if (TextUtils.isEmpty(url)) return false;
+        for (QuickBookmark b : getQuickBookmarks()) {
+            if (url.equalsIgnoreCase(b.url)) return true;
+        }
+        return false;
+    }
+
+    public static boolean toggleQuickBookmark(String title, String url) {
+        ensureLoaded();
+        if (prefs == null || TextUtils.isEmpty(url)) return false;
+        ArrayList<QuickBookmark> list = getQuickBookmarks();
+        for (int i = 0; i < list.size(); i++) {
+            if (url.equalsIgnoreCase(list.get(i).url)) {
+                list.remove(i);
+                persistQuickBookmarks(list);
+                return false;
+            }
+        }
+        String cleanTitle = TextUtils.isEmpty(title) ? url : title.trim();
+        if (cleanTitle.length() > 28) cleanTitle = cleanTitle.substring(0, 28) + "…";
+        list.add(0, new QuickBookmark(cleanTitle, url.trim()));
+        persistQuickBookmarks(list);
+        return true;
+    }
+
+    private static void persistQuickBookmarks(ArrayList<QuickBookmark> list) {
+        try {
+            JSONArray arr = new JSONArray();
+            for (QuickBookmark b : list) {
+                JSONObject o = new JSONObject();
+                o.put("title", b.title);
+                o.put("url", b.url);
+                arr.put(o);
+            }
+            prefs.edit().putString(KEY_QUICK_BOOKMARKS_JSON, arr.toString()).apply();
+        } catch (Throwable ignore) {
+        }
+    }
+
+    // ===== BYOK AI Assistant Config (API key is never exported to JSON) =====
+
+    public static int getAiProvider() {
+        ensureLoaded();
+        return aiProvider;
+    }
+
+    public static void setAiProvider(int provider) {
+        ensureLoaded();
+        aiProvider = Math.max(0, Math.min(3, provider));
+        putInt(KEY_AI_PROVIDER, aiProvider);
+    }
+
+    public static String getAiProviderName() {
+        switch (getAiProvider()) {
+            case AI_PROVIDER_GROQ:
+                return "Groq";
+            case AI_PROVIDER_OPENAI:
+                return "OpenAI";
+            case AI_PROVIDER_OPENROUTER:
+                return "OpenRouter";
+            default:
+                return "Gemini";
+        }
+    }
+
+    public static String getAiEndpoint() {
+        switch (getAiProvider()) {
+            case AI_PROVIDER_GROQ:
+                return "https://api.groq.com/openai/v1/chat/completions";
+            case AI_PROVIDER_OPENAI:
+                return "https://api.openai.com/v1/chat/completions";
+            case AI_PROVIDER_OPENROUTER:
+                return "https://openrouter.ai/api/v1/chat/completions";
+            default:
+                return "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions";
+        }
+    }
+
+    public static String getAiDefaultModel() {
+        switch (getAiProvider()) {
+            case AI_PROVIDER_GROQ:
+                return "llama-3.3-70b-versatile";
+            case AI_PROVIDER_OPENAI:
+                return "gpt-4o-mini";
+            case AI_PROVIDER_OPENROUTER:
+                return "meta-llama/llama-3.3-70b-instruct:free";
+            default:
+                return "gemini-2.5-flash";
+        }
+    }
+
+    public static String getAiEffectiveModel() {
+        ensureLoaded();
+        return TextUtils.isEmpty(aiModel) ? getAiDefaultModel() : aiModel.trim();
+    }
+
+    public static void setAiModel(String model) {
+        ensureLoaded();
+        aiModel = model == null ? "" : model.trim();
+        if (prefs != null) prefs.edit().putString(KEY_AI_MODEL, aiModel).apply();
+    }
+
+    public static String getAiApiKey() {
+        ensureLoaded();
+        return aiApiKey == null ? "" : aiApiKey.trim();
+    }
+
+    public static void setAiApiKey(String key) {
+        ensureLoaded();
+        aiApiKey = key == null ? "" : key.trim();
+        if (prefs != null) prefs.edit().putString(KEY_AI_API_KEY, aiApiKey).apply();
+    }
+
+    // ===== App Launcher Icon Index =====
+
+    public static int getAppIconIndex() {
+        ensureLoaded();
+        return appIconIndex;
+    }
+
+    public static void setAppIconIndex(int idx) {
+        ensureLoaded();
+        appIconIndex = Math.max(0, Math.min(4, idx));
+        putInt(KEY_APP_ICON_INDEX, appIconIndex);
+    }
+
+    public static String getAppIconName() {
+        switch (getAppIconIndex()) {
+            case 1:
+                return "Vintage";
+            case 2:
+                return "Aqua";
+            case 3:
+                return "Turbo";
+            case 4:
+                return "Nox";
+            default:
+                return "Default";
+        }
     }
 
     public static long freeMemoryNow() {

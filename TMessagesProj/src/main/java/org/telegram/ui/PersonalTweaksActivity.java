@@ -26,7 +26,12 @@ import java.util.ArrayList;
 public class PersonalTweaksActivity extends UniversalFragment {
 
     private static final int ID_ULTRA_SMOOTH_PRESET = 10;
+    private static final int ID_FOCUS_MODE = 73;
     private static final int ID_FREE_RAM_NOW = 11;
+
+    private static final int ID_AI_ASSISTANT = 74;
+    private static final int ID_BROWSER_DARK_PAGES = 75;
+    private static final int ID_APP_ICON = 76;
 
     private static final int ID_CLEAN_SETTINGS = 60;
     private static final int ID_HIDE_PHONE = 20;
@@ -42,6 +47,7 @@ public class PersonalTweaksActivity extends UniversalFragment {
     private static final int ID_GLASS_STYLE = 32;
     private static final int ID_UNLOCK_LIQUID_GLASS = 33;
     private static final int ID_HIDE_DIVIDERS = 65;
+    private static final int ID_HIDE_COMPOSE_FAB = 72;
     private static final int ID_HEADER_STYLE = 34;
     private static final int ID_SECOND_TAB_MODE = 42;
     private static final int ID_BUBBLE_RADIUS = 35;
@@ -90,18 +96,23 @@ public class PersonalTweaksActivity extends UniversalFragment {
     protected void fillItems(ArrayList<UItem> items, UniversalAdapter adapter) {
         items.add(UItem.asHeader("One-Tap Boost"));
         items.add(UItem.asButton(ID_ULTRA_SMOOTH_PRESET, R.drawable.msg_speed_superfast, "Apply Ultra-Smooth Preset"));
+        items.add(UItem.asButton(ID_FOCUS_MODE, R.drawable.msg_speed_fast, "Apply Focus Mode (Minimal + Quiet)"));
         items.add(UItem.asButton(ID_FREE_RAM_NOW, R.drawable.msg_clearcache, "Free Memory Now",
                 PersonalTweaks.getUsedHeapMb() + " / " + PersonalTweaks.getMaxHeapMb() + " MB"));
         items.add(UItem.asShadow("Active personal tweaks: " + PersonalTweaks.getActiveTweaksCount() +
                 "  •  Switches to Flat/Minimal mode, disables blur & autoplay loops, and trims image caches."));
 
         items.add(UItem.asHeader("Workspace & Productivity"));
+        items.add(UItem.asButton(ID_AI_ASSISTANT, R.drawable.msg_speed_superfast, "AI Assistant (BYOK)",
+                PersonalTweaks.getAiProviderName()));
         items.add(UItem.asButton(ID_CHAT_NOTES, R.drawable.msg_info, "Private Chat Notes",
                 PersonalTweaks.getChatNotes().size() + " saved"));
-        items.add(UItem.asButton(ID_OPEN_BROWSER, R.drawable.msg_speed_fast, "Open Built-in Browser (WebView)"));
+        items.add(UItem.asButton(ID_OPEN_BROWSER, R.drawable.msg_speed_fast, "Open Built-in Browser (Multi-Tab)"));
         items.add(UItem.asButton(ID_SEARCH_ENGINE, R.drawable.msg_list, "Browser Search Engine",
                 PersonalTweaks.getBrowserSearchEngineName()));
-        items.add(UItem.asShadow("Telefuel-inspired local private notes plus a lightweight built-in Chromium WebView browser with Share/Copy/Bookmarks."));
+        items.add(UItem.asCheck(ID_BROWSER_DARK_PAGES, "Browser Dark Web Pages")
+                .setChecked(PersonalTweaks.isBrowserDarkPages()));
+        items.add(UItem.asShadow("Bring-your-own-key AI (Gemini/Groq/OpenAI/OpenRouter), local private notes, and a multi-tab WebView browser."));
 
         items.add(UItem.asHeader("Privacy & Clean UI"));
         items.add(UItem.asCheck(ID_CLEAN_SETTINGS, "Clean Settings (Hide Upsell Rows)")
@@ -134,12 +145,16 @@ public class PersonalTweaksActivity extends UniversalFragment {
                 .setChecked(PersonalTweaks.isUnlockLiquidGlass()));
         items.add(UItem.asCheck(ID_HIDE_DIVIDERS, "Hide Chat List Dividers (Minimal)")
                 .setChecked(PersonalTweaks.isHideChatDividers()));
+        items.add(UItem.asCheck(ID_HIDE_COMPOSE_FAB, "Hide Compose Pencil Button (Minimal)")
+                .setChecked(PersonalTweaks.isHideComposeFab()));
         items.add(UItem.asButton(ID_HEADER_STYLE, R.drawable.msg_list, "Main Header Style",
                 PersonalTweaks.getHeaderTitleStyleName()));
         items.add(UItem.asButton(ID_SECOND_TAB_MODE, R.drawable.msg_list, "Bottom Tab (Replace Contacts)",
                 PersonalTweaks.getSecondTabModeName()));
         items.add(UItem.asButton(ID_BUBBLE_RADIUS, R.drawable.msg_theme, "Message Bubble Corners",
                 SharedConfig.bubbleRadius + " dp"));
+        items.add(UItem.asButton(ID_APP_ICON, R.drawable.msg_theme, "App Launcher Icon",
+                PersonalTweaks.getAppIconName()));
         items.add(UItem.asShadow("Switch between Flat/Minimal, Classic, Frosted, and Ultra Liquid Glass. Reopen screens or restart app to apply theme/tab changes."));
 
         items.add(UItem.asHeader("Appearance & Chat Experience"));
@@ -196,7 +211,7 @@ public class PersonalTweaksActivity extends UniversalFragment {
         items.add(UItem.asButton(ID_EXPORT_JSON, R.drawable.msg_info, "Export Settings (Copy JSON)"));
         items.add(UItem.asButton(ID_IMPORT_JSON, R.drawable.msg_list, "Import Settings (From Clipboard)"));
         items.add(UItem.asButton(ID_RESET_ALL, R.drawable.msg_delete, "Reset All Personal Tweaks"));
-        items.add(UItem.asShadow("Personal client v4.0 • Built from official open-source Telegram 13.4.6."));
+        items.add(UItem.asShadow("Personal client v4.1 • Multi-Tab Browser, BYOK AI, Focus Mode & Monet."));
     }
 
     @Override
@@ -210,6 +225,42 @@ public class PersonalTweaksActivity extends UniversalFragment {
                         "Ultra-Smooth preset applied. Restart app for full effect."
                 ).show();
                 break;
+            case ID_FOCUS_MODE:
+                PersonalTweaks.applyFocusMode();
+                listView.adapter.update(true);
+                BulletinFactory.of(this).createSimpleBulletin(
+                        R.raw.info,
+                        "Focus Mode enabled! Restart app to update layout."
+                ).show();
+                break;
+            case ID_AI_ASSISTANT:
+                presentFragment(new PersonalAiActivity());
+                break;
+            case ID_BROWSER_DARK_PAGES:
+                PersonalTweaks.setBrowserDarkPages(!PersonalTweaks.isBrowserDarkPages());
+                listView.adapter.update(true);
+                break;
+            case ID_APP_ICON: {
+                int nextIdx = (PersonalTweaks.getAppIconIndex() + 1) % 5;
+                PersonalTweaks.setAppIconIndex(nextIdx);
+                LauncherIconController.LauncherIcon[] icons = new LauncherIconController.LauncherIcon[]{
+                        LauncherIconController.LauncherIcon.DEFAULT,
+                        LauncherIconController.LauncherIcon.VINTAGE,
+                        LauncherIconController.LauncherIcon.AQUA,
+                        LauncherIconController.LauncherIcon.TURBO,
+                        LauncherIconController.LauncherIcon.NOX
+                };
+                try {
+                    LauncherIconController.setIcon(icons[nextIdx]);
+                } catch (Throwable ignore) {
+                }
+                listView.adapter.update(true);
+                BulletinFactory.of(this).createSimpleBulletin(
+                        R.raw.info,
+                        "App icon switched to " + PersonalTweaks.getAppIconName()
+                ).show();
+                break;
+            }
             case ID_FREE_RAM_NOW: {
                 long freedMb = Math.max(0L, PersonalTweaks.freeMemoryNow() / (1024L * 1024L));
                 listView.adapter.update(true);
@@ -270,7 +321,7 @@ public class PersonalTweaksActivity extends UniversalFragment {
                 ).show();
                 break;
             case ID_ACCENT_PRESET:
-                PersonalTweaks.setAccentPreset((PersonalTweaks.getAccentPreset() + 1) % 6);
+                PersonalTweaks.setAccentPreset((PersonalTweaks.getAccentPreset() + 1) % 7);
                 listView.adapter.update(true);
                 BulletinFactory.of(this).createSimpleBulletin(
                         R.raw.info,
@@ -291,6 +342,10 @@ public class PersonalTweaksActivity extends UniversalFragment {
                 break;
             case ID_HIDE_DIVIDERS:
                 PersonalTweaks.setHideChatDividers(!PersonalTweaks.isHideChatDividers());
+                listView.adapter.update(true);
+                break;
+            case ID_HIDE_COMPOSE_FAB:
+                PersonalTweaks.setHideComposeFab(!PersonalTweaks.isHideComposeFab());
                 listView.adapter.update(true);
                 break;
             case ID_HEADER_STYLE:
